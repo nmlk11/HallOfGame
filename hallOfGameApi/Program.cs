@@ -6,23 +6,26 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-if (string.IsNullOrWhiteSpace(connectionString) && EF.IsDesignTime)
+builder.Services.AddDbContext<AppDbContext>((sp, options) =>
 {
-    connectionString = "Host=localhost;Port=5432;Database=hall_of_game_design;Username=postgres;Password=postgres";
-}
+    var configuration = sp.GetRequiredService<IConfiguration>();
+    var connectionString = configuration.GetConnectionString("DefaultConnection");
+    if (string.IsNullOrWhiteSpace(connectionString) && EF.IsDesignTime)
+    {
+        connectionString = "Host=localhost;Port=5432;Database=hall_of_game_design;Username=postgres;Password=postgres";
+    }
 
-if (string.IsNullOrWhiteSpace(connectionString))
-{
-    throw new InvalidOperationException(
-        "Der Connection-String 'ConnectionStrings:DefaultConnection' fehlt. " +
-        "Bitte über User Secrets (`dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" ...`) " +
-        "oder die Umgebungsvariable `ConnectionStrings__DefaultConnection` konfigurieren.");
-}
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        throw new InvalidOperationException(
+            "Der Connection-String 'ConnectionStrings:DefaultConnection' fehlt. " +
+            "Bitte über User Secrets (`dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" ...`) " +
+            "oder die Umgebungsvariable `ConnectionStrings__DefaultConnection` konfigurieren.");
+    }
 
-builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString, npgsql =>
-        npgsql.MigrationsHistoryTable(AppDbContext.MigrationsHistoryTableName, AppDbContext.SchemaName)));
+        npgsql.MigrationsHistoryTable(AppDbContext.MigrationsHistoryTableName, AppDbContext.SchemaName));
+});
 
 builder.Services.AddScoped<IGameService, GameService>();
 builder.Services.AddScoped<IHallOfFameService, HallOfFameService>();

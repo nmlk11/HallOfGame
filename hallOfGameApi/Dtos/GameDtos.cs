@@ -23,8 +23,8 @@ public record GameDto(
     DateTime UpdatedAtUtc);
 
 public record SaveGameDto(
-    [property: Required(ErrorMessage = "Der Spieltitel ist erforderlich.")]
-    [property: MaxLength(200)]
+    [Required(ErrorMessage = "Der Spieltitel ist erforderlich.")]
+    [MaxLength(200)]
     string Title,
     GameStatus Status,
     DateOnly? StartDate,
@@ -33,13 +33,13 @@ public record SaveGameDto(
     int? StudioId,
     int? PublisherId,
     int? ReleaseYear,
-    [property: MaxLength(100)]
+    [MaxLength(100)]
     string? Genre,
-    [property: MaxLength(1000)]
+    [MaxLength(1000)]
     string? CoverImageUrl,
     decimal? PlaytimeHours,
     int? Rating,
-    [property: MaxLength(2000)]
+    [MaxLength(2000)]
     string? Notes);
 
 public record PromoteToTimelineDto(

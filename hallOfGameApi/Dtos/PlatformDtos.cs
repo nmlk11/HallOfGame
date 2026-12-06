@@ -16,10 +16,10 @@ public record PlatformDto(
     int GameCount);
 
 public record SavePlatformDto(
-    [property: Required(ErrorMessage = "Der Plattformname ist erforderlich.")]
-    [property: MaxLength(100)]
+    [Required(ErrorMessage = "Der Plattformname ist erforderlich.")]
+    [MaxLength(100)]
     string Name,
-    [property: MaxLength(100)]
+    [MaxLength(100)]
     string? Manufacturer,
-    [property: MaxLength(20)]
+    [MaxLength(20)]
     string? Abbreviation);

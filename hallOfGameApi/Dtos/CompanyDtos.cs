@@ -18,10 +18,10 @@ public record CompanyDto(
     int GameCount);
 
 public record SaveCompanyDto(
-    [property: Required(ErrorMessage = "Der Firmenname ist erforderlich.")]
-    [property: MaxLength(150)]
+    [Required(ErrorMessage = "Der Firmenname ist erforderlich.")]
+    [MaxLength(150)]
     string Name,
     bool IsStudio,
     bool IsPublisher,
-    [property: MaxLength(100)]
+    [MaxLength(100)]
     string? Country);

@@ -105,7 +105,7 @@ Kernprinzip der Datenhaltung:
 - [x] Domain-Exceptions und `ProblemDetails`-Exception-Handler implementieren.
 - [x] Services (`GameService`, `HallOfFameService`, `PlatformService`, `CompanyService`) implementieren – inkl. striktem Ausschluss von `Backlog`-Spielen bei `scope=timeline` und Pflichtprüfung auf `StartDate` ab Status `Running`.
 - [x] REST-Controller (`GamesController`, `HallOfFameController`, `PlatformsController`, `CompaniesController`) und Dependency Injection in `Program.cs` einrichten.
-- [ ] Automatisierte xUnit-Integrationstests mit `Testcontainers.PostgreSql` (inkl. `PostgresDatabaseFixture`, echten EF-Migrationen & optionalem `TEST_POSTGRES_CONNECTION_STRING`-Override) unter `hallOfGameApi/Tests/` anlegen und erfolgreich gegen PostgreSQL ausführen (`dotnet test`).
+- [x] Automatisierte xUnit-Integrationstests mit `Testcontainers.PostgreSql` (inkl. `PostgresDatabaseFixture`, echten EF-Migrationen & optionalem `TEST_POSTGRES_CONNECTION_STRING`-Override) unter `hallOfGameApi/Tests/` anlegen und erfolgreich gegen PostgreSQL ausführen (`dotnet test`).
 
 ### Phase 3: Frontend – Setup & Gemeinsame Bausteine (`hallOfGameUI`)
 - [ ] `tailwindcss`, `@tailwindcss/vite`, `daisyui`, `react-router-dom` und `lucide-react` in `hallOfGameUI` installieren und konfigurieren.
