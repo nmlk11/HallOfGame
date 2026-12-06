@@ -115,11 +115,11 @@ Kernprinzip der Datenhaltung:
 - [x] Wiederverwendbares `GameFormModal.tsx` (inkl. Schnell-Anlage für Plattformen/Firmen, Pflichtfeld `StartDate` ab Status *Laufend*, optionalem `EndDate`) sowie `PromoteToTimelineModal.tsx` implementieren.
 
 ### Phase 4: Frontend – Seiten & Workflows (`hallOfGameUI`)
-- [ ] `TimelinePage.tsx` umsetzen (DaisyUI-Zeitstrahl nur für Spiele ab Status *Laufend*, Filterleiste, Statistik-Header, *„+ Spiel hinzufügen“*).
-- [ ] `BacklogPage.tsx` umsetzen (Wunschliste für `Status == Backlog`, *„+ Spiel hinzufügen“*, direkter Button *„In Timeline übernehmen“*).
-- [ ] `HallOfFamePage.tsx` umsetzen (Podium für Platz 1–3, Auswahl-Modal für Timeline-Spiele, Platz freigeben/tauschen).
-- [ ] `AdminPage.tsx` umsetzen (Tabs für *Alle Spiele*, *Plattformen* und *Studios & Publisher* inkl. Bearbeiten- und Löschen-Dialogen).
-- [ ] Frontend-Typecheck und Production-Build prüfen (`npm run build` & `npm run lint`).
+- [x] `TimelinePage.tsx` umsetzen (DaisyUI-Zeitstrahl nur für Spiele ab Status *Laufend*, Filterleiste, Statistik-Header, *„+ Spiel hinzufügen“*).
+- [x] `BacklogPage.tsx` umsetzen (Wunschliste für `Status == Backlog`, *„+ Spiel hinzufügen“*, direkter Button *„In Timeline übernehmen“*).
+- [x] `HallOfFamePage.tsx` umsetzen (Podium für Platz 1–3, Auswahl-Modal für Timeline-Spiele, Platz freigeben/tauschen).
+- [x] `AdminPage.tsx` umsetzen (Tabs für *Alle Spiele*, *Plattformen* und *Studios & Publisher* inkl. Bearbeiten- und Löschen-Dialogen).
+- [x] Frontend-Typecheck und Production-Build prüfen (`npm run build` & `npm run lint`).
 
 ### Phase 5: Dokumentation (`docs/`)
 - [ ] `docs/architecture/overview.md` erstellen (Schichtenarchitektur, gemeinsames `Games`-Datenmodell, Status-Übergänge Backlog → Timeline → Hall of Fame).
