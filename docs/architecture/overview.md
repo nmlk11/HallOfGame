@@ -1,0 +1,87 @@
+# Architektur-Übersicht – Hall of Game
+
+## 1. Systemüberblick & Schichtenaufbau
+
+**Hall of Game** besteht aus einer React-Single-Page-Application (`hallOfGameUi`) und einer .NET 11 REST-API (`hallOfGameApi`), die über EF Core 11 (Code First) auf eine PostgreSQL-Datenbank im Schema `"hallOfGame"` zugreift.
+
+```mermaid
+flowchart LR
+    subgraph UI["Frontend (hallOfGameUi)"]
+        Pages["Pages (Timeline, HallOfFame, Backlog, Admin)"]
+        Modals["Shared Modals (GameFormModal, PromoteToTimelineModal)"]
+        Client["API Client (VITE_API_BASE_URL)"]
+    end
+
+    subgraph API["Backend (hallOfGameApi - .NET 11)"]
+        Controllers["REST Controllers (DTO-basiert)"]
+        Services["Services (Fachlogik, Validierung & Mapping)"]
+        Db["AppDbContext (EF Core 11)"]
+    end
+
+    subgraph PG["PostgreSQL (Schema: hallOfGame)"]
+        Tables[("Games / Platforms / Companies")]
+    end
+
+    Pages --> Modals
+    Pages --> Client
+    Modals --> Client
+    Client -->|"JSON / HTTP"| Controllers
+    Controllers --> Services
+    Services --> Db
+    Db --> Tables
+```
+
+### Zentrale Architekturprinzipien
+- **Strikte DTO-/Service-Trennung**: Controller nehmen ausschließlich DTOs entgegen und geben DTOs zurück. Der `AppDbContext` und die EF-Core-Entities werden ausschließlich in der Service-Schicht (`GameService`, `HallOfFameService`, `PlatformService`, `CompanyService`) verwendet.
+- **Zentrale Fehlerbehandlung**: Fachliche Fehler (`DomainValidationException`, `EntityNotFoundException`, `DomainConflictException`) sowie Datenbank-Constraint-Konflikte werden über den `DomainExceptionHandler` einheitlich in RFC-7807-`ProblemDetails`-Antworten übersetzt.
+
+---
+
+## 2. Datenmodell & Gemeinsame `Games`-Tabelle
+
+Alle Tabellen sowie die EF-Core-Migrationshistorie (`__EFMigrationsHistory`) liegen im PostgreSQL-Schema **`"hallOfGame"`**.
+
+### Rohdatentabelle `Games`
+Sowohl die **Timeline** als auch der **Backlog (Wunschliste)**, die **Hall of Fame** und die **Admin-Übersicht** arbeiten auf derselben Tabelle `"hallOfGame"."Games"`:
+
+| Spalte | Typ | Pflicht / Constraint | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `Id` | `integer` | PK, Identity | Eindeutige Spiel-ID |
+| `Title` | `varchar(200)` | `NOT NULL` | Spieltitel |
+| `Status` | `integer` | `NOT NULL` (`0..5`) | `0=Backlog`, `1=Running`, `2=Paused`, `3=Dropped`, `4=Story`, `5=HundredPercent` |
+| `StartDate` | `date` | `NULL` im Backlog, **Pflicht ab `Status >= 1`** | Startdatum (`CK_Games_StartDate_Required_When_Started`) |
+| `EndDate` | `date` | `NULL` erlaubt | Optionales Enddatum (`EndDate >= StartDate`) |
+| `PlatformId` | `integer` | `NULL` erlaubt, FK (`RESTRICT`) | Gespielte bzw. geplante Plattform |
+| `StudioId` | `integer` | `NULL` erlaubt, FK (`RESTRICT`) | Entwicklerstudio (`Company.IsStudio == true`) |
+| `PublisherId` | `integer` | `NULL` erlaubt, FK (`RESTRICT`) | Publisher (`Company.IsPublisher == true`) |
+| `ReleaseYear` | `integer` | `NULL` erlaubt (`1950..2100`) | Erscheinungsjahr |
+| `Genre` | `varchar(100)` | `NULL` erlaubt | Genre-Bezeichnung |
+| `CoverImageUrl` | `varchar(1000)` | `NULL` erlaubt | Optionale Bild-URL für das Spielcover |
+| `PlaytimeHours` | `numeric(7,1)` | `NULL` erlaubt (`>= 0`) | Erfasste Spielzeit in Stunden |
+| `Rating` | `integer` | `NULL` erlaubt (`1..10`) | Persönliche Bewertung |
+| `Notes` | `varchar(2000)` | `NULL` erlaubt | Notizen / Fazit |
+| `HallOfFameRank` | `integer` | `NULL` erlaubt, Unique Partial Index (`1..3`) | Platzierung in der Hall of Fame (nur `Status >= 1`) |
+| `CreatedAtUtc` / `UpdatedAtUtc` | `timestamptz` | `NOT NULL` | Zeitstempel in UTC |
+
+### Stammdatentabellen
+- **`"hallOfGame"."Platforms"`**: `Id`, `Name` (Unique), `Manufacturer` (*Hersteller*), `Abbreviation` (*Kürzel*).
+- **`"hallOfGame"."Companies"`**: `Id`, `Name` (Unique), `IsStudio` (`bool`), `IsPublisher` (`bool`), `Country`. Durch die beiden Rollen-Flags müssen Unternehmen, die gleichzeitig entwickeln und publishen (z. B. *Nintendo*, *Valve*, *Larian Studios*), nicht doppelt angelegt werden.
+
+---
+
+## 3. Datenfluss & Status-Übergänge
+
+1. **Backlog → Timeline**:
+   - Im Backlog angelegte Spiele besitzen `Status = Backlog (0)` und benötigen weder `StartDate` noch `EndDate`.
+   - In der Timeline-Abfrage (`scope=timeline`) werden ausschließlich Einträge mit `Status >= Running (1)` geladen; Backlog-Einträge sind dort strikt ausgeschlossen.
+   - Beim Überführen aus dem Backlog wird **derselbe Datensatz** aktualisiert (`Status >= Running` + Pflichtangabe `StartDate`), sodass keine Daten kopiert oder gelöscht werden müssen.
+2. **Hall of Fame (Top 3)**:
+   - Nur Spiele ab Status `Running` können einen der Ränge `1`, `2` oder `3` erhalten.
+   - Rangwechsel (z. B. Platz 2 → Platz 1) laufen innerhalb einer DB-Transaktion ab, um Kollisionen mit dem gefilterten Unique-Index `IX_Games_HallOfFameRank` auszuschließen.
+   - Wird ein Spiel nachträglich wieder in den Status `Backlog` zurückgesetzt, wird `HallOfFameRank` automatisch geleert.
+
+---
+
+## 4. Testarchitektur
+
+Die Integrationstests unter `hallOfGameApi/Tests/` nutzen **`Testcontainers.PostgreSql`** (`postgres:17-alpine`, optional überschreibbar via `TEST_POSTGRES_CONNECTION_STRING`), wenden die echten EF-Core-Migrationen (`Database.MigrateAsync()`) auf das Schema `"hallOfGame"` an und prüfen sowohl Service-Regeln als auch PostgreSQL-Spezifika (Check-Constraints, Partial Unique Index, `numeric(7,1)`, `ILike`, `Restrict`-Fremdschlüssel) und den HTTP-End-to-End-Fluss über `WebApplicationFactory<Program>`.

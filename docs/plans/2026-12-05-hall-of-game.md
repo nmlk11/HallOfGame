@@ -122,6 +122,6 @@ Kernprinzip der Datenhaltung:
 - [x] Frontend-Typecheck und Production-Build prüfen (`npm run build` & `npm run lint`).
 
 ### Phase 5: Dokumentation (`docs/`)
-- [ ] `docs/architecture/overview.md` erstellen (Schichtenarchitektur, gemeinsames `Games`-Datenmodell, Status-Übergänge Backlog → Timeline → Hall of Fame).
-- [ ] `docs/api/endpoints.md` erstellen (vollständige Schnittstellendokumentation zwischen `hallOfGameUI` und `hallOfGameApi`).
-- [ ] `docs/setup/local-development.md` sowie bei Bedarf `README.md`-Verweise erstellen/aktualisieren (PostgreSQL-Konfiguration, `.env`-Variablen, manuelle EF-Migrationen, Startbefehle).
+- [x] `docs/architecture/overview.md` erstellen (Schichtenarchitektur, gemeinsames `Games`-Datenmodell, Status-Übergänge Backlog → Timeline → Hall of Fame).
+- [x] `docs/api/endpoints.md` erstellen (vollständige Schnittstellendokumentation zwischen `hallOfGameUI` und `hallOfGameApi`).
+- [x] `docs/setup/local-development.md` sowie bei Bedarf `README.md`-Verweise erstellen/aktualisieren (PostgreSQL-Konfiguration, `.env`-Variablen, manuelle EF-Migrationen, Startbefehle).
