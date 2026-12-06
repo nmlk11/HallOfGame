@@ -108,11 +108,11 @@ Kernprinzip der Datenhaltung:
 - [x] Automatisierte xUnit-Integrationstests mit `Testcontainers.PostgreSql` (inkl. `PostgresDatabaseFixture`, echten EF-Migrationen & optionalem `TEST_POSTGRES_CONNECTION_STRING`-Override) unter `hallOfGameApi/Tests/` anlegen und erfolgreich gegen PostgreSQL ausführen (`dotnet test`).
 
 ### Phase 3: Frontend – Setup & Gemeinsame Bausteine (`hallOfGameUI`)
-- [ ] `tailwindcss`, `@tailwindcss/vite`, `daisyui`, `react-router-dom` und `lucide-react` in `hallOfGameUI` installieren und konfigurieren.
-- [ ] `hallOfGameUI/.env` und `hallOfGameUI/.env.example` (`VITE_API_BASE_URL`) anlegen.
-- [ ] TypeScript-Typen (`src/types/models.ts`) und zentralen API-Client (`src/api/client.ts`) erstellen.
-- [ ] App-Layout mit `Navbar.tsx` und Routing (`/`, `/hall-of-fame`, `/backlog`, `/admin`) aufbauen.
-- [ ] Wiederverwendbares `GameFormModal.tsx` (inkl. Schnell-Anlage für Plattformen/Firmen, Pflichtfeld `StartDate` ab Status *Laufend*, optionalem `EndDate`) sowie `PromoteToTimelineModal.tsx` implementieren.
+- [x] `tailwindcss`, `@tailwindcss/vite`, `daisyui`, `react-router-dom` und `lucide-react` in `hallOfGameUI` installieren und konfigurieren.
+- [x] `hallOfGameUI/.env` und `hallOfGameUI/.env.example` (`VITE_API_BASE_URL`) anlegen.
+- [x] TypeScript-Typen (`src/types/models.ts`) und zentralen API-Client (`src/api/client.ts`) erstellen.
+- [x] App-Layout mit `Navbar.tsx` und Routing (`/`, `/hall-of-fame`, `/backlog`, `/admin`) aufbauen.
+- [x] Wiederverwendbares `GameFormModal.tsx` (inkl. Schnell-Anlage für Plattformen/Firmen, Pflichtfeld `StartDate` ab Status *Laufend*, optionalem `EndDate`) sowie `PromoteToTimelineModal.tsx` implementieren.
 
 ### Phase 4: Frontend – Seiten & Workflows (`hallOfGameUI`)
 - [ ] `TimelinePage.tsx` umsetzen (DaisyUI-Zeitstrahl nur für Spiele ab Status *Laufend*, Filterleiste, Statistik-Header, *„+ Spiel hinzufügen“*).
