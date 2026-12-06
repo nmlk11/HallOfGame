@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Sandbox local fallback directory
+Library/
+
 # User-specific files
 *.rsuser
 *.suo
