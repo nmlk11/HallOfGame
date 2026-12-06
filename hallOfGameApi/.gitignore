@@ -8,6 +8,9 @@
 
 # Sandbox local fallback directory
 Library/
+.local/
+.nuget/
+.dotnet/
 
 # User-specific files
 *.rsuser

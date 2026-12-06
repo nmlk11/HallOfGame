@@ -1,11 +1,21 @@
-@hallOfGameApi_HostAddress = http://localhost:5119
+@baseUrl = http://localhost:5119/api
 
-GET {{hallOfGameApi_HostAddress}}/openapi/v1.json
+### Timeline Spiele abrufen (nur Status >= Running)
+GET {{baseUrl}}/games?scope=timeline
 Accept: application/json
 
-###
-
-GET {{hallOfGameApi_HostAddress}}/weatherforecast/
+### Backlog Spiele abrufen (nur Status == Backlog)
+GET {{baseUrl}}/games?scope=backlog
 Accept: application/json
 
-###
+### Hall of Fame abrufen (Plätze 1-3)
+GET {{baseUrl}}/hall-of-fame
+Accept: application/json
+
+### Plattformen abrufen
+GET {{baseUrl}}/platforms
+Accept: application/json
+
+### Studios & Publisher abrufen
+GET {{baseUrl}}/companies
+Accept: application/json

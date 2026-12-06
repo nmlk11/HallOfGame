@@ -101,10 +101,10 @@ Kernprinzip der Datenhaltung:
 - [x] Initiale EF-Core-Migration (`InitialCreate`) per CLI generieren.
 
 ### Phase 2: Backend – DTOs, Services, Controller & Tests (`hallOfGameApi`)
-- [ ] DTOs für `Games` (inkl. `PromoteToTimelineDto` & `GameFilterDto`), `HallOfFame`, `Platforms` und `Companies` erstellen.
-- [ ] Domain-Exceptions und `ProblemDetails`-Exception-Handler implementieren.
-- [ ] Services (`GameService`, `HallOfFameService`, `PlatformService`, `CompanyService`) implementieren – inkl. striktem Ausschluss von `Backlog`-Spielen bei `scope=timeline` und Pflichtprüfung auf `StartDate` ab Status `Running`.
-- [ ] REST-Controller (`GamesController`, `HallOfFameController`, `PlatformsController`, `CompaniesController`) und Dependency Injection in `Program.cs` einrichten.
+- [x] DTOs für `Games` (inkl. `PromoteToTimelineDto` & `GameFilterDto`), `HallOfFame`, `Platforms` und `Companies` erstellen.
+- [x] Domain-Exceptions und `ProblemDetails`-Exception-Handler implementieren.
+- [x] Services (`GameService`, `HallOfFameService`, `PlatformService`, `CompanyService`) implementieren – inkl. striktem Ausschluss von `Backlog`-Spielen bei `scope=timeline` und Pflichtprüfung auf `StartDate` ab Status `Running`.
+- [x] REST-Controller (`GamesController`, `HallOfFameController`, `PlatformsController`, `CompaniesController`) und Dependency Injection in `Program.cs` einrichten.
 - [ ] Automatisierte xUnit-Integrationstests mit `Testcontainers.PostgreSql` (inkl. `PostgresDatabaseFixture`, echten EF-Migrationen & optionalem `TEST_POSTGRES_CONNECTION_STRING`-Override) unter `hallOfGameApi/Tests/` anlegen und erfolgreich gegen PostgreSQL ausführen (`dotnet test`).
 
 ### Phase 3: Frontend – Setup & Gemeinsame Bausteine (`hallOfGameUI`)

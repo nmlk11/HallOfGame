@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
 using hallOfGameApi.Data;
+using hallOfGameApi.Middleware;
+using hallOfGameApi.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +23,14 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString, npgsql =>
         npgsql.MigrationsHistoryTable(AppDbContext.MigrationsHistoryTableName, AppDbContext.SchemaName)));
+
+builder.Services.AddScoped<IGameService, GameService>();
+builder.Services.AddScoped<IHallOfFameService, HallOfFameService>();
+builder.Services.AddScoped<IPlatformService, PlatformService>();
+builder.Services.AddScoped<ICompanyService, CompanyService>();
+
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -45,6 +55,8 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -54,3 +66,5 @@ app.UseCors();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program;
