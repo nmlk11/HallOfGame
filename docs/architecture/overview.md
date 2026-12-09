@@ -84,4 +84,14 @@ Sowohl die **Timeline** als auch der **Backlog (Wunschliste)**, die **Hall of Fa
 
 ## 4. Testarchitektur
 
-Die Integrationstests unter `hallOfGameApi/Tests/` nutzen **`Testcontainers.PostgreSql`** (`postgres:17-alpine`, optional überschreibbar via `TEST_POSTGRES_CONNECTION_STRING`), wenden die echten EF-Core-Migrationen (`Database.MigrateAsync()`) auf das Schema `"hallOfGame"` an und prüfen sowohl Service-Regeln als auch PostgreSQL-Spezifika (Check-Constraints, Partial Unique Index, `numeric(7,1)`, `ILike`, `Restrict`-Fremdschlüssel) und den HTTP-End-to-End-Fluss über `WebApplicationFactory<Program>`.
+Die Integrationstests unter `hallOfGameApi/Tests/` nutzen **`Testcontainers.PostgreSql`** (`postgres:17-alpine`, optional überschreibbar via `TEST_POSTGRES_CONNECTION_STRING`), wenden die echten EF-Core-Migrationen (`Database.MigrateAsync()`) auf das Schema `"hallOfGame"` an und prüfen sowohl Service-Regeln als auch PostgreSQL-Spezifika (Check-Constraints, Partial Unique Index, `numeric(7,1)`, `ILike`, `Restrict`-Fremdschlüssel), die Health-Checks (`/health/live`, `/health/ready`) sowie den HTTP-End-to-End-Fluss über `WebApplicationFactory<Program>`.
+
+---
+
+## 5. Container- & Cluster-Betrieb (K3s / OpenShift)
+
+Für das Produktiv-Deployment werden Frontend und Backend über das Multi-Stage-`Dockerfile` im Repository-Root in **einem All-in-One-Image** (`ghcr.io/nmlk11/hallofgame`) gebündelt:
+- **Static Files & SPA-Fallback**: Das mit `VITE_API_BASE_URL=/api` gebaute Frontend liegt in `/app/wwwroot`. `hallOfGameApi` liefert statische Assets direkt aus und routet unbekannte Frontend-Pfade auf `index.html`, während `/api/*` und `/health/*` strikt getrennt bleiben.
+- **Reverse-Proxy & Non-Root**: `UseForwardedHeaders()` unterstützt den Betrieb hinter K3s-Traefik oder OpenShift-Routern; der Container läuft als Non-Root-User auf Port `8080` mit gruppenlesbaren Dateirechten (OpenShift Arbitrary-UID-kompatibel).
+- **Datenbank-Anbindung & Auto-Migration**: Die externe PostgreSQL-Datenbank wird über `ConnectionStrings__DefaultConnection` (K8s-Secret) angebunden. Über `Database__AutoMigrate=true` werden ausstehende EF-Core-Migrationen beim Pod-Start automatisch angewendet.
+- **Health-Probes**: `/health/live` (Startup/Liveness) und `/health/ready` (Readiness inkl. PostgreSQL-Verbindungsprüfung) steuern Rolling Updates im Cluster.

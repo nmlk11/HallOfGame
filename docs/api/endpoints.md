@@ -202,3 +202,14 @@ Weist einem Podiumsplatz (`rank` = `1`, `2` oder `3`) ein Timeline-Spiel zu oder
   "country": "Belgien"
 }
 ```
+
+---
+
+## 5. Health-Checks (`/health/*`)
+
+Für Kubernetes-, K3s- und OpenShift-Probes stehen zwei getrennte Endpunkte bereit:
+
+| Endpunkt | Zweck | Prüfung | Antworten |
+| :--- | :--- | :--- | :--- |
+| `GET /health/live` | Startup- & Liveness-Probe | Prozess-/HTTP-Erreichbarkeit (ohne DB-Abhängigkeit) | `200 OK` (`Healthy`) |
+| `GET /health/ready` | Readiness-Probe | Datenbank-Erreichbarkeit (`AppDbContext.Database.CanConnectAsync()`) | `200 OK` (`Healthy`) oder `503 Service Unavailable` (`Unhealthy`) |

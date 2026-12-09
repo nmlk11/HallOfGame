@@ -1,7 +1,10 @@
 using System.Text.Json.Serialization;
 using hallOfGameApi.Data;
+using hallOfGameApi.HealthChecks;
 using hallOfGameApi.Middleware;
 using hallOfGameApi.Services;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -54,10 +57,31 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("postgresql", tags: ["ready"]);
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+if (app.Configuration.GetValue<bool>("Database:AutoMigrate"))
+{
+    using var scope = app.Services.CreateScope();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    logger.LogInformation("Database:AutoMigrate ist aktiviert – führe ausstehende EF-Core-Migrationen aus...");
+    await dbContext.Database.MigrateAsync();
+    logger.LogInformation("EF-Core-Migrationen erfolgreich abgeschlossen.");
+}
+
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
@@ -66,8 +90,42 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors();
+
+var indexFile = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
+if (indexFile.Exists)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false
+});
+
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = registration => registration.Tags.Contains("ready")
+});
+
 app.MapControllers();
 
-app.Run();
+if (indexFile.Exists)
+{
+    app.MapFallback(context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api") ||
+            context.Request.Path.StartsWithSegments("/health"))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return Task.CompletedTask;
+        }
+
+        context.Response.ContentType = "text/html; charset=utf-8";
+        return context.Response.SendFileAsync(indexFile);
+    });
+}
+
+await app.RunAsync();
 
 public partial class Program;
