@@ -219,3 +219,6 @@ $RECYCLE.BIN/
 *.lnk
 
 # End of https://www.toptal.com/developers/gitignore/api/node,macos,windows,visualstudiocode
+
+### Kubernetes / K3s (lokale Cluster-Konfiguration bleibt privat) ###
+k8s/
