@@ -2,3 +2,35 @@
 @plugin "daisyui" {
   themes: night --default, winter;
 }
+
+/* Dezentes Punktraster für die horizontale Gaming-Timeline */
+.timeline-grid-bg {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--color-base-content) 12%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+}
+
+/* Unaufdringliche horizontale Scrollbar für die Timeline */
+.timeline-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-primary) 45%, transparent) transparent;
+}
+
+.timeline-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.timeline-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.timeline-scroll::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklab, var(--color-primary) 40%, transparent);
+  border-radius: 9999px;
+}
+
+.timeline-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklab, var(--color-primary) 65%, transparent);
+}

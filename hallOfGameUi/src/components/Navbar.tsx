@@ -1,6 +1,16 @@
 import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Clock, Gamepad2, ListTodo, Menu, Moon, Settings2, Sun, Trophy } from 'lucide-react';
+import {
+  Gamepad2,
+  GitCommitHorizontal,
+  LayoutDashboard,
+  ListTodo,
+  Menu,
+  Moon,
+  Settings2,
+  Sun,
+  Trophy,
+} from 'lucide-react';
 
 function getInitialTheme(): 'night' | 'winter' {
   const saved = localStorage.getItem('hog-theme');
@@ -23,7 +33,8 @@ export function Navbar() {
   };
 
   const navItems = [
-    { to: '/', label: 'Zeitstrahl', icon: Clock, end: true },
+    { to: '/timeline', label: 'Zeitstrahl', icon: GitCommitHorizontal, end: false },
+    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: false },
     { to: '/hall-of-fame', label: 'Hall of Fame', icon: Trophy, end: false },
     { to: '/backlog', label: 'Backlog', icon: ListTodo, end: false },
     { to: '/admin', label: 'Admin', icon: Settings2, end: false },
@@ -56,7 +67,7 @@ export function Navbar() {
             </ul>
           </div>
 
-          <NavLink to="/" className="btn btn-ghost px-2 text-lg font-bold tracking-tight gap-2">
+          <NavLink to="/timeline" className="btn btn-ghost px-2 text-lg font-bold tracking-tight gap-2">
             <span className="p-1.5 rounded-lg bg-primary/15 text-primary">
               <Gamepad2 className="w-5 h-5" />
             </span>

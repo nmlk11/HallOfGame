@@ -7,8 +7,8 @@
 ```mermaid
 flowchart LR
     subgraph UI["Frontend (hallOfGameUi)"]
-        Pages["Pages (Timeline, HallOfFame, Backlog, Admin)"]
-        Modals["Shared Modals (GameFormModal, PromoteToTimelineModal)"]
+        Pages["Pages (/timeline, /dashboard, HallOfFame, Backlog, Admin)"]
+        Modals["Modals (GameDetailModal, GameFormModal, PromoteToTimelineModal)"]
         Client["API Client (VITE_API_BASE_URL)"]
     end
 
@@ -32,6 +32,7 @@ flowchart LR
 ```
 
 ### Zentrale Architekturprinzipien
+- **Frontend-Ansichten & Startseite**: `/` leitet auf die horizontale, zoombare Gaming-Timeline (`/timeline`, reine Lese-Darstellung über volle Viewport-Breite mit `GameDetailModal` sowie Status-/Plattform-Filter) weiter; die bestehende vertikale Chronik inkl. Spielanlage und -bearbeitung ist unter `/dashboard` erreichbar.
 - **Strikte DTO-/Service-Trennung**: Controller nehmen ausschließlich DTOs entgegen und geben DTOs zurück. Der `AppDbContext` und die EF-Core-Entities werden ausschließlich in der Service-Schicht (`GameService`, `HallOfFameService`, `PlatformService`, `CompanyService`) verwendet.
 - **Zentrale Fehlerbehandlung**: Fachliche Fehler (`DomainValidationException`, `EntityNotFoundException`, `DomainConflictException`) sowie Datenbank-Constraint-Konflikte werden über den `DomainExceptionHandler` einheitlich in RFC-7807-`ProblemDetails`-Antworten übersetzt.
 
