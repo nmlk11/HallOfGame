@@ -45,11 +45,11 @@ Beim allerersten Push über einen persönlichen GitHub-Account legt GitHub das C
 
 Cluster-spezifische Kubernetes-Manifeste (Domain, Ingress, Secrets, Namespace `hall-of-game`) werden bewusst **nicht** im öffentlichen App-Repository versioniert: Der Ordner `k8s/` ist über `.gitignore` ausgeschlossen und kann lokal gepflegt oder in ein separates privates Infrastruktur-/Homelab-Repository ausgelagert werden.
 
-Typischer Ablauf mit lokalen Manifesten unter `k8s/`:
+Typischer Ablauf mit dem Einzel-Manifest `k8s/hall-of-game.yaml`:
 
 ### Schritt 1: Namespace anlegen
 ```bash
-kubectl apply -f k8s/namespace.yaml
+kubectl create namespace hall-of-game
 ```
 
 ### Schritt 2: Secret für die externe PostgreSQL anlegen
@@ -62,7 +62,7 @@ kubectl create secret generic hall-of-game-db \
 ```
 
 ### Schritt 2b (optional): Secret für den IGDB-Spieleimport anlegen
-Jeder Betreiber hinterlegt bei Bedarf seine eigenen Twitch-/IGDB-Zugangsdaten über das optionale Secret `hall-of-game-igdb` (in `k8s/deployment.yaml` mit `optional: true` eingebunden):
+Jeder Betreiber hinterlegt bei Bedarf seine eigenen Twitch-/IGDB-Zugangsdaten über das optionale Secret `hall-of-game-igdb` (in `k8s/hall-of-game.yaml` mit `optional: true` eingebunden):
 
 ```bash
 kubectl create secret generic hall-of-game-igdb \
@@ -72,13 +72,14 @@ kubectl create secret generic hall-of-game-igdb \
 ```
 
 ### Schritt 3: Domain & Versionstag prüfen
-- In `k8s/ingress.yaml` den Hostnamen (`hallofgame.local`) an deine Infrastruktur anpassen (bei Bedarf TLS aktivieren).
-- In `k8s/deployment.yaml` prüfen, ob `image: ghcr.io/nmlk11/hallofgame:v1.0.0` dem gewünschten Release-Tag entspricht.
+- In `k8s/hall-of-game.yaml` den Hostnamen (`hallofgame.local`) an deine Infrastruktur anpassen (bei Bedarf TLS aktivieren).
+- In `k8s/hall-of-game.yaml` prüfen, ob `image: ghcr.io/nmlk11/hallofgame:v1.1.1` dem gewünschten Release-Tag entspricht.
 
 ### Schritt 4: Anwendung ausrollen
 ```bash
-kubectl apply -k k8s/
+kubectl apply -f k8s/hall-of-game.yaml
 ```
+*(Alternativ den gesamten Inhalt von `k8s/hall-of-game.yaml` in Headlamp über `+` → Create anwenden.)*
 
 Beim Start des Pods führt die Anwendung über `Database__AutoMigrate=true` automatisch alle ausstehenden EF-Core-Migrationen im Schema `"hallOfGame"` aus.
 
@@ -94,8 +95,8 @@ kubectl logs -n hall-of-game deployment/hall-of-game
 
 Neues Release ausrollen (nachdem der neue Git-Tag in GHCR gebaut wurde):
 ```bash
-# Option A: Tag in k8s/deployment.yaml aktualisieren und anwenden
-kubectl apply -k k8s/
+# Option A: Tag in k8s/hall-of-game.yaml aktualisieren und anwenden
+kubectl apply -f k8s/hall-of-game.yaml
 
 # Option B: Direktes Image-Update per CLI
 kubectl set image deployment/hall-of-game \
