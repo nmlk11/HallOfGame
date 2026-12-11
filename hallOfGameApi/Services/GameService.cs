@@ -10,13 +10,16 @@ public interface IGameService
 {
     Task<IReadOnlyList<GameDto>> GetGamesAsync(GameFilterDto filter, CancellationToken ct = default);
     Task<GameDto> GetByIdAsync(int id, CancellationToken ct = default);
+    Task<GameCoverDto> GetCoverAsync(int id, CancellationToken ct = default);
     Task<GameDto> CreateAsync(SaveGameDto dto, CancellationToken ct = default);
     Task<GameDto> UpdateAsync(int id, SaveGameDto dto, CancellationToken ct = default);
     Task<GameDto> PromoteToTimelineAsync(int id, PromoteToTimelineDto dto, CancellationToken ct = default);
     Task DeleteAsync(int id, CancellationToken ct = default);
 }
 
-public class GameService(AppDbContext db) : IGameService
+public class GameService(
+    AppDbContext db,
+    ICoverDownloadService? coverDownloadService = null) : IGameService
 {
     public async Task<IReadOnlyList<GameDto>> GetGamesAsync(GameFilterDto filter, CancellationToken ct = default)
     {
@@ -88,9 +91,28 @@ public class GameService(AppDbContext db) : IGameService
         return game.ToDto();
     }
 
+    public async Task<GameCoverDto> GetCoverAsync(int id, CancellationToken ct = default)
+    {
+        var cover = await db.GameCovers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.GameId == id, ct)
+            ?? throw new EntityNotFoundException($"Cover für Spiel mit ID {id} wurde nicht gefunden.");
+
+        return new GameCoverDto(cover.Data, cover.ContentType, cover.UpdatedAtUtc);
+    }
+
     public async Task<GameDto> CreateAsync(SaveGameDto dto, CancellationToken ct = default)
     {
         var title = await ValidateAndNormalizeAsync(dto, ct);
+        var normalizedCoverUrl = GameMappings.NormalizeOptional(dto.CoverImageUrl);
+
+        DownloadedCover? downloadedCover = null;
+        if (!dto.RemoveCover && ShouldDownloadCoverUrl(normalizedCoverUrl) && coverDownloadService is not null)
+        {
+            downloadedCover = await coverDownloadService.DownloadAsync(normalizedCoverUrl!, ct);
+        }
+
+        var (studioId, publisherId) = await ResolveOrCreateCompaniesAsync(dto, ct);
         var now = DateTime.UtcNow;
 
         var game = new Game
@@ -100,11 +122,13 @@ public class GameService(AppDbContext db) : IGameService
             StartDate = dto.StartDate,
             EndDate = dto.EndDate,
             PlatformId = dto.PlatformId,
-            StudioId = dto.StudioId,
-            PublisherId = dto.PublisherId,
+            StudioId = studioId,
+            PublisherId = publisherId,
             ReleaseYear = dto.ReleaseYear,
             Genre = GameMappings.NormalizeOptional(dto.Genre),
-            CoverImageUrl = GameMappings.NormalizeOptional(dto.CoverImageUrl),
+            CoverImageUrl = downloadedCover is not null || dto.RemoveCover ? null : normalizedCoverUrl,
+            CoverUpdatedAtUtc = downloadedCover is not null ? now : null,
+            IgdbId = dto.IgdbId,
             PlaytimeHours = dto.PlaytimeHours.HasValue
                 ? Math.Round(dto.PlaytimeHours.Value, 1, MidpointRounding.AwayFromZero)
                 : null,
@@ -113,6 +137,16 @@ public class GameService(AppDbContext db) : IGameService
             CreatedAtUtc = now,
             UpdatedAtUtc = now
         };
+
+        if (downloadedCover is not null)
+        {
+            game.Cover = new GameCover
+            {
+                Data = downloadedCover.Data,
+                ContentType = downloadedCover.ContentType,
+                UpdatedAtUtc = now
+            };
+        }
 
         db.Games.Add(game);
         await db.SaveChangesAsync(ct);
@@ -127,23 +161,72 @@ public class GameService(AppDbContext db) : IGameService
             ?? throw new EntityNotFoundException($"Spiel mit ID {id} wurde nicht gefunden.");
 
         var title = await ValidateAndNormalizeAsync(dto, ct);
+        var normalizedCoverUrl = GameMappings.NormalizeOptional(dto.CoverImageUrl);
+
+        DownloadedCover? downloadedCover = null;
+        if (!dto.RemoveCover && ShouldDownloadCoverUrl(normalizedCoverUrl) && coverDownloadService is not null)
+        {
+            downloadedCover = await coverDownloadService.DownloadAsync(normalizedCoverUrl!, ct);
+        }
+
+        var (studioId, publisherId) = await ResolveOrCreateCompaniesAsync(dto, ct);
+        var now = DateTime.UtcNow;
 
         game.Title = title;
         game.Status = dto.Status;
         game.StartDate = dto.StartDate;
         game.EndDate = dto.EndDate;
         game.PlatformId = dto.PlatformId;
-        game.StudioId = dto.StudioId;
-        game.PublisherId = dto.PublisherId;
+        game.StudioId = studioId;
+        game.PublisherId = publisherId;
         game.ReleaseYear = dto.ReleaseYear;
         game.Genre = GameMappings.NormalizeOptional(dto.Genre);
-        game.CoverImageUrl = GameMappings.NormalizeOptional(dto.CoverImageUrl);
+        game.IgdbId = dto.IgdbId ?? game.IgdbId;
         game.PlaytimeHours = dto.PlaytimeHours.HasValue
             ? Math.Round(dto.PlaytimeHours.Value, 1, MidpointRounding.AwayFromZero)
             : null;
         game.Rating = dto.Rating;
         game.Notes = GameMappings.NormalizeOptional(dto.Notes);
-        game.UpdatedAtUtc = DateTime.UtcNow;
+        game.UpdatedAtUtc = now;
+
+        if (dto.RemoveCover)
+        {
+            var existingCover = await db.GameCovers.FirstOrDefaultAsync(c => c.GameId == id, ct);
+            if (existingCover is not null)
+            {
+                db.GameCovers.Remove(existingCover);
+            }
+
+            game.CoverUpdatedAtUtc = null;
+            game.CoverImageUrl = null;
+        }
+        else if (downloadedCover is not null)
+        {
+            var existingCover = await db.GameCovers.FirstOrDefaultAsync(c => c.GameId == id, ct);
+            if (existingCover is not null)
+            {
+                existingCover.Data = downloadedCover.Data;
+                existingCover.ContentType = downloadedCover.ContentType;
+                existingCover.UpdatedAtUtc = now;
+            }
+            else
+            {
+                db.GameCovers.Add(new GameCover
+                {
+                    GameId = id,
+                    Data = downloadedCover.Data,
+                    ContentType = downloadedCover.ContentType,
+                    UpdatedAtUtc = now
+                });
+            }
+
+            game.CoverUpdatedAtUtc = now;
+            game.CoverImageUrl = null;
+        }
+        else if (!IsInternalCoverUrl(normalizedCoverUrl))
+        {
+            game.CoverImageUrl = normalizedCoverUrl;
+        }
 
         if (dto.Status == GameStatus.Backlog)
         {
@@ -198,6 +281,104 @@ public class GameService(AppDbContext db) : IGameService
         await db.SaveChangesAsync(ct);
     }
 
+    private async Task<(int? StudioId, int? PublisherId)> ResolveOrCreateCompaniesAsync(
+        SaveGameDto dto,
+        CancellationToken ct)
+    {
+        var studioId = dto.StudioId;
+        var publisherId = dto.PublisherId;
+
+        var studioName = studioId is null ? GameMappings.NormalizeOptional(dto.StudioNameToCreate) : null;
+        var publisherName = publisherId is null ? GameMappings.NormalizeOptional(dto.PublisherNameToCreate) : null;
+
+        if (studioName is null && publisherName is null)
+        {
+            return (studioId, publisherId);
+        }
+
+        var sameCompany = studioName is not null &&
+            publisherName is not null &&
+            string.Equals(studioName, publisherName, StringComparison.OrdinalIgnoreCase);
+
+        if (sameCompany)
+        {
+            var company = await FindOrCreateCompanyAsync(studioName!, needStudio: true, needPublisher: true, ct);
+            return (company.Id, company.Id);
+        }
+
+        if (studioName is not null)
+        {
+            var studio = await FindOrCreateCompanyAsync(studioName, needStudio: true, needPublisher: false, ct);
+            studioId = studio.Id;
+        }
+
+        if (publisherName is not null)
+        {
+            var publisher = await FindOrCreateCompanyAsync(publisherName, needStudio: false, needPublisher: true, ct);
+            publisherId = publisher.Id;
+        }
+
+        return (studioId, publisherId);
+    }
+
+    private async Task<Company> FindOrCreateCompanyAsync(
+        string name,
+        bool needStudio,
+        bool needPublisher,
+        CancellationToken ct)
+    {
+        if (name.Length > 150)
+        {
+            name = name[..150].TrimEnd();
+        }
+
+        var lowered = name.ToLowerInvariant();
+        var existing = await db.Companies
+            .FirstOrDefaultAsync(c => c.Name.ToLower() == lowered, ct);
+
+        if (existing is not null)
+        {
+            var changed = false;
+            if (needStudio && !existing.IsStudio)
+            {
+                existing.IsStudio = true;
+                changed = true;
+            }
+
+            if (needPublisher && !existing.IsPublisher)
+            {
+                existing.IsPublisher = true;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                await db.SaveChangesAsync(ct);
+            }
+
+            return existing;
+        }
+
+        var created = new Company
+        {
+            Name = name,
+            IsStudio = needStudio,
+            IsPublisher = needPublisher,
+            Country = null
+        };
+
+        db.Companies.Add(created);
+        await db.SaveChangesAsync(ct);
+        return created;
+    }
+
+    private static bool ShouldDownloadCoverUrl(string? url) =>
+        !string.IsNullOrWhiteSpace(url) && !IsInternalCoverUrl(url);
+
+    private static bool IsInternalCoverUrl(string? url) =>
+        !string.IsNullOrWhiteSpace(url) &&
+        url.StartsWith("/api/games/", StringComparison.OrdinalIgnoreCase);
+
     private async Task<Game?> LoadGameWithRelationsAsync(int id, bool asNoTracking, CancellationToken ct)
     {
         IQueryable<Game> query = db.Games
@@ -246,6 +427,11 @@ public class GameService(AppDbContext db) : IGameService
         if (dto.ReleaseYear.HasValue && dto.ReleaseYear.Value is < 1950 or > 2100)
         {
             throw new DomainValidationException("Das Erscheinungsjahr muss zwischen 1950 und 2100 liegen.");
+        }
+
+        if (dto.IgdbId.HasValue && dto.IgdbId.Value <= 0)
+        {
+            throw new DomainValidationException("Die IGDB-ID muss größer als 0 sein.");
         }
 
         if (dto.PlatformId.HasValue)

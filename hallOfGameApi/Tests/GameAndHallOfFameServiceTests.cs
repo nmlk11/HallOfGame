@@ -31,6 +31,7 @@ public class GameAndHallOfFameServiceTests(PostgresDatabaseFixture fixture) : IA
             .ToListAsync();
 
         Assert.Contains("Companies", tables);
+        Assert.Contains("GameCovers", tables);
         Assert.Contains("Games", tables);
         Assert.Contains("Platforms", tables);
         Assert.Contains("__EFMigrationsHistory", tables);

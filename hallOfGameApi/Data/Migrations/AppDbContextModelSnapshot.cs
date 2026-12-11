@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206112245_InitialCreate";
+    public override string LastMigrationId => "20261211131141_AddIgdbAndGameCovers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -71,6 +71,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(1000)
                     .HasColumnType("character varying(1000)");
 
+                b.Property<DateTime?>("CoverUpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<DateTime>("CreatedAtUtc")
                     .HasColumnType("timestamp with time zone");
 
@@ -83,6 +86,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int?>("HallOfFameRank")
                     .HasColumnType("integer");
+
+                b.Property<long?>("IgdbId")
+                    .HasColumnType("bigint");
 
                 b.Property<string>("Notes")
                     .HasMaxLength(2000)
@@ -127,6 +133,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasFilter("\"HallOfFameRank\" IS NOT NULL");
 
+                b.HasIndex("IgdbId");
+
                 b.HasIndex("PlatformId");
 
                 b.HasIndex("PublisherId");
@@ -147,6 +155,28 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                         t.HasCheckConstraint("CK_Games_StartDate_Required_When_Started", "\"Status\" = 0 OR \"StartDate\" IS NOT NULL");
                     });
+            });
+
+        modelBuilder.Entity("hallOfGameApi.Entities.GameCover", b =>
+            {
+                b.Property<int>("GameId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<byte[]>("Data")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.Property<DateTime>("UpdatedAtUtc")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("GameId");
+
+                b.ToTable("GameCovers", "hallOfGame");
             });
 
         modelBuilder.Entity("hallOfGameApi.Entities.Platform", b =>
@@ -202,11 +232,27 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Studio");
             });
 
+        modelBuilder.Entity("hallOfGameApi.Entities.GameCover", b =>
+            {
+                b.HasOne("hallOfGameApi.Entities.Game", "Game")
+                    .WithOne("Cover")
+                    .HasForeignKey("hallOfGameApi.Entities.GameCover", "GameId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Game");
+            });
+
         modelBuilder.Entity("hallOfGameApi.Entities.Company", b =>
             {
                 b.Navigation("DevelopedGames");
 
                 b.Navigation("PublishedGames");
+            });
+
+        modelBuilder.Entity("hallOfGameApi.Entities.Game", b =>
+            {
+                b.Navigation("Cover");
             });
 
         modelBuilder.Entity("hallOfGameApi.Entities.Platform", b =>

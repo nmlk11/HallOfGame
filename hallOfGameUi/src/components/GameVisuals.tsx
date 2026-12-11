@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Gamepad2, Trophy } from 'lucide-react';
+import { resolveCoverUrl } from '../api/client';
 import { STATUS_META, type GameStatus } from '../types/models';
 
 interface GameCoverProps {
@@ -10,14 +11,15 @@ interface GameCoverProps {
 
 export function GameCover({ title, coverImageUrl, className = 'w-20 h-28' }: GameCoverProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const showImage = Boolean(coverImageUrl && failedUrl !== coverImageUrl);
+  const resolvedUrl = resolveCoverUrl(coverImageUrl);
+  const showImage = Boolean(resolvedUrl && failedUrl !== resolvedUrl);
 
-  if (showImage && coverImageUrl) {
+  if (showImage && resolvedUrl) {
     return (
       <img
-        src={coverImageUrl}
+        src={resolvedUrl}
         alt={`Cover von ${title}`}
-        onError={() => setFailedUrl(coverImageUrl)}
+        onError={() => setFailedUrl(resolvedUrl)}
         className={`${className} object-cover rounded-lg border border-base-300 bg-base-300 shrink-0`}
         loading="lazy"
       />

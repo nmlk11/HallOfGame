@@ -21,6 +21,9 @@ public class Game
     public int? ReleaseYear { get; set; }
     public string? Genre { get; set; }
     public string? CoverImageUrl { get; set; }
+    public DateTime? CoverUpdatedAtUtc { get; set; }
+    public GameCover? Cover { get; set; }
+    public long? IgdbId { get; set; }
     public decimal? PlaytimeHours { get; set; }
     public int? Rating { get; set; }
     public string? Notes { get; set; }

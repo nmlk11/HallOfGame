@@ -20,7 +20,9 @@ public record GameDto(
     string? Notes,
     int? HallOfFameRank,
     DateTime CreatedAtUtc,
-    DateTime UpdatedAtUtc);
+    DateTime UpdatedAtUtc,
+    long? IgdbId = null,
+    bool HasCoverBlob = false);
 
 public record SaveGameDto(
     [Required(ErrorMessage = "Der Spieltitel ist erforderlich.")]
@@ -40,7 +42,18 @@ public record SaveGameDto(
     decimal? PlaytimeHours,
     int? Rating,
     [MaxLength(2000)]
-    string? Notes);
+    string? Notes,
+    long? IgdbId = null,
+    [MaxLength(150)]
+    string? StudioNameToCreate = null,
+    [MaxLength(150)]
+    string? PublisherNameToCreate = null,
+    bool RemoveCover = false);
+
+public record GameCoverDto(
+    byte[] Data,
+    string ContentType,
+    DateTime UpdatedAtUtc);
 
 public record PromoteToTimelineDto(
     GameStatus Status,

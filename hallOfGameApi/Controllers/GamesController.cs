@@ -24,6 +24,23 @@ public class GamesController(IGameService gameService) : ControllerBase
         return Ok(game);
     }
 
+    [HttpGet("{id:int}/cover")]
+    public async Task<IActionResult> GetCover(int id, CancellationToken ct)
+    {
+        var cover = await gameService.GetCoverAsync(id, ct);
+        var etag = $"\"cover-{id}-{cover.UpdatedAtUtc.Ticks}\"";
+
+        Response.Headers.ETag = etag;
+        Response.Headers.CacheControl = "public, max-age=86400";
+
+        if (string.Equals(Request.Headers.IfNoneMatch.ToString(), etag, StringComparison.Ordinal))
+        {
+            return StatusCode(StatusCodes.Status304NotModified);
+        }
+
+        return File(cover.Data, cover.ContentType);
+    }
+
     [HttpPost]
     public async Task<ActionResult<GameDto>> Create([FromBody] SaveGameDto dto, CancellationToken ct)
     {

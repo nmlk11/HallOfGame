@@ -9,6 +9,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public const string MigrationsHistoryTableName = "__EFMigrationsHistory";
 
     public DbSet<Game> Games => Set<Game>();
+    public DbSet<GameCover> GameCovers => Set<GameCover>();
     public DbSet<Platform> Platforms => Set<Platform>();
     public DbSet<Company> Companies => Set<Company>();
 
@@ -105,6 +106,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
             entity.HasIndex(g => new { g.Status, g.StartDate });
 
+            entity.HasIndex(g => g.IgdbId);
+
+            entity.HasOne(g => g.Cover)
+                .WithOne(c => c.Game)
+                .HasForeignKey<GameCover>(c => c.GameId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             entity.HasOne(g => g.Platform)
                 .WithMany(p => p.Games)
                 .HasForeignKey(g => g.PlatformId)
@@ -119,6 +127,23 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 .WithMany(c => c.PublishedGames)
                 .HasForeignKey(g => g.PublisherId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<GameCover>(entity =>
+        {
+            entity.ToTable("GameCovers");
+            entity.HasKey(c => c.GameId);
+
+            entity.Property(c => c.Data)
+                .IsRequired()
+                .HasColumnType("bytea");
+
+            entity.Property(c => c.ContentType)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.Property(c => c.UpdatedAtUtc)
+                .IsRequired();
         });
     }
 }

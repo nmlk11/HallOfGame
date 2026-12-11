@@ -36,13 +36,17 @@ public static class GameMappings
                 game.Publisher.Country),
         game.ReleaseYear,
         game.Genre,
-        game.CoverImageUrl,
+        game.CoverUpdatedAtUtc.HasValue
+            ? $"/api/games/{game.Id}/cover?v={game.CoverUpdatedAtUtc.Value.Ticks}"
+            : game.CoverImageUrl,
         game.PlaytimeHours,
         game.Rating,
         game.Notes,
         game.HallOfFameRank,
         game.CreatedAtUtc,
-        game.UpdatedAtUtc);
+        game.UpdatedAtUtc,
+        game.IgdbId,
+        game.CoverUpdatedAtUtc.HasValue);
 
     public static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

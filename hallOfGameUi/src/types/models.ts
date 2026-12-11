@@ -60,6 +60,8 @@ export interface Game {
   hallOfFameRank: number | null;
   createdAtUtc: string;
   updatedAtUtc: string;
+  igdbId: number | null;
+  hasCoverBlob: boolean;
 }
 
 export interface SaveGamePayload {
@@ -76,6 +78,47 @@ export interface SaveGamePayload {
   playtimeHours: number | null;
   rating: number | null;
   notes: string | null;
+  igdbId?: number | null;
+  studioNameToCreate?: string | null;
+  publisherNameToCreate?: string | null;
+  removeCover?: boolean;
+}
+
+export interface IgdbStatus {
+  enabled: boolean;
+}
+
+export interface IgdbSearchResult {
+  igdbId: number;
+  title: string;
+  releaseYear: number | null;
+  coverThumbnailUrl: string | null;
+  categoryLabel: string | null;
+  platforms: string[];
+  genres: string[];
+}
+
+export interface IgdbCompanySuggestion {
+  name: string;
+  matchedCompanyId: number | null;
+  matchedAsRole: boolean;
+}
+
+export interface IgdbPlatformSuggestion {
+  name: string;
+  abbreviation: string | null;
+  matchedPlatformId: number | null;
+}
+
+export interface IgdbGameDetails {
+  igdbId: number;
+  title: string;
+  releaseYear: number | null;
+  genre: string | null;
+  coverImageUrl: string | null;
+  studios: IgdbCompanySuggestion[];
+  publishers: IgdbCompanySuggestion[];
+  platforms: IgdbPlatformSuggestion[];
 }
 
 export interface PromoteToTimelinePayload {

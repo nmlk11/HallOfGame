@@ -25,6 +25,17 @@ Alternativ (z. B. auf Servern oder in Containern) kann der Connection-String üb
 ### CORS-Konfiguration
 Erlaubte Frontend-Origins werden in `hallOfGameApi/appsettings.json` unter `Cors:AllowedOrigins` (Standard: `http://localhost:5173`) oder per Umgebungsvariable `Cors__AllowedOrigins__0` konfiguriert.
 
+### Optional: IGDB-Spieleimport (Twitch OAuth2) einrichten
+Für den automatischen Spieleimport wird eine eigene (kostenlose) App in der [Twitch Developer Console](https://dev.twitch.tv/console/apps) angelegt (`Client ID` und `Client Secret`). Ohne diese Zugangsdaten startet die Anwendung normal mit dem manuellen Spielformular als Standard.
+
+Lokal werden die Zugangsdaten über **ASP.NET Core User Secrets** hinterlegt:
+```bash
+cd hallOfGameApi
+dotnet user-secrets set "Igdb:ClientId" "<DEINE_TWITCH_CLIENT_ID>"
+dotnet user-secrets set "Igdb:ClientSecret" "<DEIN_TWITCH_CLIENT_SECRET>"
+```
+Alternativ können die Umgebungsvariablen `Igdb__ClientId` und `Igdb__ClientSecret` gesetzt werden (siehe `hallOfGameApi/.env.example`).
+
 ### EF Core Migrationen manuell ausführen
 Im Projekt ist `dotnet-ef` (`11.0.0`) als lokales .NET-Tool hinterlegt:
 

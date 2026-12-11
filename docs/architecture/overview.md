@@ -14,12 +14,16 @@ flowchart LR
 
     subgraph API["Backend (hallOfGameApi - .NET 11)"]
         Controllers["REST Controllers (DTO-basiert)"]
-        Services["Services (Fachlogik, Validierung & Mapping)"]
+        Services["Services (Game, IGDB/OAuth2, CoverDownload)"]
         Db["AppDbContext (EF Core 11)"]
     end
 
     subgraph PG["PostgreSQL (Schema: hallOfGame)"]
-        Tables[("Games / Platforms / Companies")]
+        Tables[("Games / GameCovers / Platforms / Companies")]
+    end
+
+    subgraph EXT["Externe APIs (optional)"]
+        IGDB["Twitch OAuth2 + IGDB API v4"]
     end
 
     Pages --> Modals
@@ -28,6 +32,7 @@ flowchart LR
     Client -->|"JSON / HTTP"| Controllers
     Controllers --> Services
     Services --> Db
+    Services -->|"OAuth2 / Apicalypse / Cover"| IGDB
     Db --> Tables
 ```
 
@@ -57,16 +62,24 @@ Sowohl die **Timeline** als auch der **Backlog (Wunschliste)**, die **Hall of Fa
 | `PublisherId` | `integer` | `NULL` erlaubt, FK (`RESTRICT`) | Publisher (`Company.IsPublisher == true`) |
 | `ReleaseYear` | `integer` | `NULL` erlaubt (`1950..2100`) | Erscheinungsjahr |
 | `Genre` | `varchar(100)` | `NULL` erlaubt | Genre-Bezeichnung |
-| `CoverImageUrl` | `varchar(1000)` | `NULL` erlaubt | Optionale Bild-URL für das Spielcover |
+| `CoverImageUrl` | `varchar(1000)` | `NULL` erlaubt | Fallback-Bild-URL für Bestandsdaten ohne DB-Blob |
+| `CoverUpdatedAtUtc` | `timestamptz` | `NULL` erlaubt | Zeitstempel des gespeicherten Cover-Blobs in `GameCovers` (für Cache-Busting & ohne Blob-Join) |
+| `IgdbId` | `bigint` | `NULL` erlaubt, Index | Optionale IGDB-Spiel-ID für Import & Nachladen |
 | `PlaytimeHours` | `numeric(7,1)` | `NULL` erlaubt (`>= 0`) | Erfasste Spielzeit in Stunden |
 | `Rating` | `integer` | `NULL` erlaubt (`1..10`) | Persönliche Bewertung |
 | `Notes` | `varchar(2000)` | `NULL` erlaubt | Notizen / Fazit |
 | `HallOfFameRank` | `integer` | `NULL` erlaubt, Unique Partial Index (`1..3`) | Platzierung in der Hall of Fame (nur `Status >= 1`) |
 | `CreatedAtUtc` / `UpdatedAtUtc` | `timestamptz` | `NOT NULL` | Zeitstempel in UTC |
 
-### Stammdatentabellen
+### Cover-Blob-Tabelle & Stammdatentabellen
+- **`"hallOfGame"."GameCovers"`**: 1:1-Erweiterung zu `Games` (`GameId` PK/FK mit `ON DELETE CASCADE`, `Data` `bytea`, `ContentType` `varchar(100)`, `UpdatedAtUtc` `timestamptz`). Durch die Auslagerung bleiben Listenabfragen (`GET /api/games`) frei von Binärdaten; Auslieferung erfolgt über `GET /api/games/{id}/cover` mit `ETag` und `Cache-Control`.
 - **`"hallOfGame"."Platforms"`**: `Id`, `Name` (Unique), `Manufacturer` (*Hersteller*), `Abbreviation` (*Kürzel*).
 - **`"hallOfGame"."Companies"`**: `Id`, `Name` (Unique), `IsStudio` (`bool`), `IsPublisher` (`bool`), `Country`. Durch die beiden Rollen-Flags müssen Unternehmen, die gleichzeitig entwickeln und publishen (z. B. *Nintendo*, *Valve*, *Larian Studios*), nicht doppelt angelegt werden.
+
+### IGDB-Import & sicherer Cover-Download
+- **`IgdbTokenService` (Singleton)**: Bezieht OAuth2-App-Tokens über Twitch (`grant_type=client_credentials`), cached sie thread-sicher (`SemaphoreSlim`) und erneuert sie proaktiv vor Ablauf sowie automatisch bei `401 Unauthorized`.
+- **`IgdbService`**: Führt Apicalypse-Suchen und Detailabrufe gegen `api.igdb.com/v4` aus und gleicht Studios, Publisher und Plattformen case-insensitive mit den lokalen Stammdaten ab.
+- **`CoverDownloadService`**: Lädt Cover-Art sowohl von IGDB (`t_cover_big_2x`) als auch von manuell eingegebenen URLs herunter, prüft Ziel-IPs gegen interne/private Netzwerke (SSRF-Schutz inkl. Redirect-Prüfung), Content-Type-Whitelist und 5-MB-Größenlimit.
 
 ---
 

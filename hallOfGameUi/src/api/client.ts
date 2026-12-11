@@ -3,6 +3,9 @@ import type {
   Game,
   GameQueryParams,
   HallOfFameSlot,
+  IgdbGameDetails,
+  IgdbSearchResult,
+  IgdbStatus,
   Platform,
   PromoteToTimelinePayload,
   SaveCompanyPayload,
@@ -12,6 +15,18 @@ import type {
 
 const rawBaseUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
 const API_BASE_URL = (rawBaseUrl?.trim() || 'http://localhost:5119/api').replace(/\/+$/, '');
+
+export function resolveCoverUrl(coverImageUrl: string | null | undefined): string | null {
+  if (!coverImageUrl) return null;
+  const trimmed = coverImageUrl.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/api/')) {
+    return `${API_BASE_URL}${trimmed.slice(4)}`;
+  }
+  return trimmed;
+}
+
+let cachedIgdbStatusPromise: Promise<IgdbStatus> | null = null;
 
 export class ApiError extends Error {
   public readonly status: number;
@@ -170,6 +185,26 @@ export const api = {
       return request<void>(`/companies/${id}`, {
         method: 'DELETE',
       });
+    },
+  },
+
+  igdb: {
+    status(forceRefresh = false): Promise<IgdbStatus> {
+      if (!cachedIgdbStatusPromise || forceRefresh) {
+        cachedIgdbStatusPromise = request<IgdbStatus>('/integrations/igdb/status').catch(() => {
+          cachedIgdbStatusPromise = null;
+          return { enabled: false };
+        });
+      }
+      return cachedIgdbStatusPromise;
+    },
+    search(query: string, mainGamesOnly = false): Promise<IgdbSearchResult[]> {
+      const params = new URLSearchParams({ query: query.trim() });
+      if (mainGamesOnly) params.set('mainGamesOnly', 'true');
+      return request<IgdbSearchResult[]>(`/integrations/igdb/search?${params.toString()}`);
+    },
+    getDetails(igdbId: number): Promise<IgdbGameDetails> {
+      return request<IgdbGameDetails>(`/integrations/igdb/games/${igdbId}`);
     },
   },
 };

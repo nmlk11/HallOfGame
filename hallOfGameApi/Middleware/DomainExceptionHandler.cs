@@ -30,6 +30,11 @@ public class DomainExceptionHandler(ILogger<DomainExceptionHandler> logger) : IE
                 "Konflikt beim Speichern",
                 conflictEx.Message),
 
+            ExternalIntegrationException integrationEx => (
+                integrationEx.StatusCode,
+                "Externe Schnittstelle nicht verfügbar",
+                integrationEx.Message),
+
             DbUpdateException { InnerException: PostgresException pgEx } when pgEx.SqlState == PostgresErrorCodes.UniqueViolation => (
                 StatusCodes.Status409Conflict,
                 "Eindeutigkeitskonflikt",

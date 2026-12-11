@@ -2,10 +2,12 @@ using System.Text.Json.Serialization;
 using hallOfGameApi.Data;
 using hallOfGameApi.HealthChecks;
 using hallOfGameApi.Middleware;
+using hallOfGameApi.Options;
 using hallOfGameApi.Services;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +31,34 @@ builder.Services.AddDbContext<AppDbContext>((sp, options) =>
     options.UseNpgsql(connectionString, npgsql =>
         npgsql.MigrationsHistoryTable(AppDbContext.MigrationsHistoryTableName, AppDbContext.SchemaName));
 });
+
+builder.Services.Configure<IgdbOptions>(builder.Configuration.GetSection(IgdbOptions.SectionName));
+
+builder.Services.AddHttpClient(IgdbTokenService.HttpClientName, (sp, client) =>
+{
+    var timeoutSeconds = Math.Clamp(sp.GetRequiredService<IOptions<IgdbOptions>>().Value.TimeoutSeconds, 3, 60);
+    client.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
+});
+
+builder.Services.AddHttpClient(IgdbService.HttpClientName, (sp, client) =>
+{
+    var timeoutSeconds = Math.Clamp(sp.GetRequiredService<IOptions<IgdbOptions>>().Value.TimeoutSeconds, 3, 60);
+    client.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
+});
+
+builder.Services.AddHttpClient(CoverDownloadService.HttpClientName, (sp, client) =>
+{
+    var timeoutSeconds = Math.Clamp(sp.GetRequiredService<IOptions<IgdbOptions>>().Value.TimeoutSeconds, 3, 60);
+    client.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    AllowAutoRedirect = false
+});
+
+builder.Services.AddSingleton<IHostAddressResolver, DnsHostAddressResolver>();
+builder.Services.AddSingleton<IIgdbTokenService, IgdbTokenService>();
+builder.Services.AddScoped<IIgdbService, IgdbService>();
+builder.Services.AddScoped<ICoverDownloadService, CoverDownloadService>();
 
 builder.Services.AddScoped<IGameService, GameService>();
 builder.Services.AddScoped<IHallOfFameService, HallOfFameService>();

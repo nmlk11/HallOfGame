@@ -61,6 +61,16 @@ kubectl create secret generic hall-of-game-db \
   --from-literal=ConnectionStrings__DefaultConnection="Host=<DB_HOST>;Port=5432;Database=<DB_NAME>;Username=<DB_USER>;Password=<DB_PASS>"
 ```
 
+### Schritt 2b (optional): Secret für den IGDB-Spieleimport anlegen
+Jeder Betreiber hinterlegt bei Bedarf seine eigenen Twitch-/IGDB-Zugangsdaten über das optionale Secret `hall-of-game-igdb` (in `k8s/deployment.yaml` mit `optional: true` eingebunden):
+
+```bash
+kubectl create secret generic hall-of-game-igdb \
+  --namespace hall-of-game \
+  --from-literal=Igdb__ClientId="<DEINE_TWITCH_CLIENT_ID>" \
+  --from-literal=Igdb__ClientSecret="<DEIN_TWITCH_CLIENT_SECRET>"
+```
+
 ### Schritt 3: Domain & Versionstag prüfen
 - In `k8s/ingress.yaml` den Hostnamen (`hallofgame.local`) an deine Infrastruktur anpassen (bei Bedarf TLS aktivieren).
 - In `k8s/deployment.yaml` prüfen, ob `image: ghcr.io/nmlk11/hallofgame:v1.0.0` dem gewünschten Release-Tag entspricht.
@@ -105,6 +115,8 @@ kubectl rollout undo deployment/hall-of-game -n hall-of-game
 | Variable | Pflicht | Standard | Beschreibung |
 | :--- | :---: | :--- | :--- |
 | `ConnectionStrings__DefaultConnection` | Ja | – | Vollständiger PostgreSQL-Connection-String (über K8s-Secret `hall-of-game-db`) |
+| `Igdb__ClientId` | Nein | – | Twitch OAuth2 Client-ID für den automatischen IGDB-Spieleimport (über optionales K8s-Secret `hall-of-game-igdb`) |
+| `Igdb__ClientSecret` | Nein | – | Twitch OAuth2 Client-Secret für den automatischen IGDB-Spieleimport (über optionales K8s-Secret `hall-of-game-igdb`) |
 | `Database__AutoMigrate` | Nein | `false` | Führt bei `true` beim Start `Database.MigrateAsync()` aus (im `k8s/deployment.yaml` aktiv) |
 | `ASPNETCORE_HTTP_PORTS` | Nein | `8080` | Interner HTTP-Port im Container |
 | `ASPNETCORE_ENVIRONMENT` | Nein | `Production` | ASP.NET-Core-Laufzeitumgebung |
