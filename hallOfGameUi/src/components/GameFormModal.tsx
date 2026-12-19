@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Check, Database, Plus, RefreshCw, Save, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, Database, Hash, Plus, RefreshCw, Save, Sparkles, Trash2, X } from 'lucide-react';
 import { api } from '../api/client';
 import {
   ALL_STATUSES,
@@ -16,6 +16,7 @@ import {
   type SaveGamePayload,
 } from '../types/models';
 import { GameCover } from './GameVisuals';
+import { IgdbIdLookupPanel } from './IgdbIdLookupPanel';
 import { IgdbSearchPanel } from './IgdbSearchPanel';
 
 interface GameFormModalProps {
@@ -53,8 +54,11 @@ function GameFormModalContent({
 
   const [igdbEnabled, setIgdbEnabled] = useState<boolean>(false);
   const [igdbStatusLoaded, setIgdbStatusLoaded] = useState<boolean>(false);
-  const [inputMode, setInputMode] = useState<'igdb' | 'manual'>('manual');
+  const [inputMode, setInputMode] = useState<'igdb' | 'igdb-id' | 'manual'>('manual');
   const [showEditIgdbSearch, setShowEditIgdbSearch] = useState<boolean>(false);
+  const [editIgdbMode, setEditIgdbMode] = useState<'igdb' | 'igdb-id'>(
+    initialGame?.igdbId ? 'igdb-id' : 'igdb'
+  );
   const [igdbImportedTitle, setIgdbImportedTitle] = useState<string | null>(null);
 
   const [title, setTitle] = useState(initialGame?.title ?? '');
@@ -386,7 +390,16 @@ function GameFormModalContent({
                 onClick={() => setInputMode('igdb')}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                IGDB-Import
+                IGDB-Suche
+              </button>
+              <button
+                type="button"
+                role="tab"
+                className={`tab gap-1.5 ${inputMode === 'igdb-id' ? 'tab-active font-semibold' : ''}`}
+                onClick={() => setInputMode('igdb-id')}
+              >
+                <Hash className="w-3.5 h-3.5" />
+                IGDB-ID
               </button>
               <button
                 type="button"
@@ -400,6 +413,10 @@ function GameFormModalContent({
 
             {inputMode === 'igdb' && (
               <IgdbSearchPanel onSelectDetails={handleApplyIgdbDetails} />
+            )}
+
+            {inputMode === 'igdb-id' && (
+              <IgdbIdLookupPanel onSelectDetails={handleApplyIgdbDetails} />
             )}
           </div>
         )}
@@ -424,11 +441,42 @@ function GameFormModalContent({
             </div>
 
             {showEditIgdbSearch && (
-              <IgdbSearchPanel
-                initialQuery={title}
-                onSelectDetails={handleApplyIgdbDetails}
-                compact
-              />
+              <div className="space-y-2">
+                <div role="tablist" className="tabs tabs-box tabs-xs w-fit">
+                  <button
+                    type="button"
+                    role="tab"
+                    className={`tab gap-1 ${editIgdbMode === 'igdb' ? 'tab-active font-semibold' : ''}`}
+                    onClick={() => setEditIgdbMode('igdb')}
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    IGDB-Suche
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    className={`tab gap-1 ${editIgdbMode === 'igdb-id' ? 'tab-active font-semibold' : ''}`}
+                    onClick={() => setEditIgdbMode('igdb-id')}
+                  >
+                    <Hash className="w-3 h-3" />
+                    IGDB-ID
+                  </button>
+                </div>
+
+                {editIgdbMode === 'igdb' ? (
+                  <IgdbSearchPanel
+                    initialQuery={title}
+                    onSelectDetails={handleApplyIgdbDetails}
+                    compact
+                  />
+                ) : (
+                  <IgdbIdLookupPanel
+                    initialIgdbId={igdbId}
+                    onSelectDetails={handleApplyIgdbDetails}
+                    compact
+                  />
+                )}
+              </div>
             )}
           </div>
         )}
